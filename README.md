@@ -53,7 +53,7 @@ document.querySelector("#app").replaceChildren(
 );
 ```
 
-Фабрики на кшталт `div`, `button`, `form` і `table` повертають реальні DOM-вузли. Для тексту, отриманого від користувача чи API, передавайте `text` або `textContent`. У `children` передавайте DOM-вузли. Рядки у `value`, `children`, `html` та `innerHTML` можуть сприйматися як розмітка. Використовуйте їх для HTML лише з довіреного джерела. Для HTML-параметрів `input`, `textarea`, `select` і `option` поле `value` задає значення елемента.
+Пакет має іменовані фабрики для всіх 113 стандартних HTML-тегів. Наприклад, `article()`, `details()`, `dialog()`, `figure()`, `nav()`, `picture()` і `summary()` повертають реальні DOM-вузли. Для `<var>` використовуйте `varElement()`, а для `<dd>` — `ddElement()`. Для тексту, отриманого від користувача чи API, передавайте `text` або `textContent`. У `children` передавайте DOM-вузли. Рядки у `value`, `children`, `html` та `innerHTML` можуть сприйматися як розмітка. Використовуйте їх для HTML лише з довіреного джерела. Для HTML-параметрів `input`, `textarea`, `select` і `option` поле `value` задає значення елемента.
 
 ## Маршрутизація
 

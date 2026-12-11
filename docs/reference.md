@@ -72,7 +72,11 @@ const назва = wrap({ note: { title: "Приклад" } }).pathValue("note.t
 
 ## DOM і конструктори
 
-`element(tag = "div", attributes = {})` і фабрики `div`, `span`, `a`, `button`, `img`, `input`, `select`, `option`, `label`, `ul`, `li`, `hr`, `section`, `header`, `footer`, `textarea`, `form`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `caption`, `head`, `meta`, `body`, `pre`, `h1`, `h2`, `h3`, `h4`, `h5`, `style`, `script` повертають новий DOM-елемент. Атрибути підтримують `text`/`textContent`, `html`/`innerHTML`, `children`, `className`, `style`, `dataset` і обробники `onClick` тощо. Для звичайних елементів `value` додається як вміст, а для полів форми є властивістю значення. Масиви дітей розгортаються, вузли додаються безпосередньо. [Реалізація](../src/elements.js).
+Пакет експортує іменовані фабрики для всіх 113 стандартних HTML-тегів з [індексу HTML Standard](https://html.spec.whatwg.org/multipage/indices.html#elements-3), зокрема `article()`, `details()`, `dialog()`, `figure()`, `nav()`, `picture()`, `progress()` і `summary()`. Фабрика приймає ті самі атрибути, що й `element(tag, attributes)`, і повертає новий DOM-елемент. Для тега `<var>` використовуйте `varElement()` або імпорт `import { var as variable } from "aprog"`. Для `<dd>` імпортуйте `ddElement()`. Експорт `dd()` залишається засобом налагодження. Сучасні теги на кшталт `selectedcontent` потребують підтримки браузера.
+
+`element(tag = "div", attributes = {})` залишається універсальною фабрикою, зокрема для власних вебкомпонентів і назв тегів, відомих лише під час виконання. SVG і MathML мають власні простори імен. Для них використовуйте `document.createElementNS()`.
+
+Атрибути підтримують `text` / `textContent`, `html` / `innerHTML`, `children`, `className`, `style`, `dataset` і обробники подій на кшталт `onClick`. Для більшості елементів `value` додається як вміст, а для `input`, `textarea`, `select` і `option` задає значення поля. Для інших елементів, де потрібна нативна властивість `value`, встановлюйте її на створеному DOM-вузлі. Масиви дітей розгортаються, вузли додаються безпосередньо. [Реалізація](../src/elements.js).
 
 **Рядки в `children`, `value`, `html` та `innerHTML` інтерпретуються як HTML.** Для недовіреного тексту використовуйте `text` або створений вузол із `textContent`. Також не передавайте недовірений HTML до toast, модальних вікон чи `parseCustomMarkup`.
 
