@@ -107,7 +107,7 @@ export const useTableDrag = (selectorOrElement, onReorder = null, time = 1000) =
 };
 
 /**
- * Creates a callback with predefined arguments.
+ * Створює функцію зворотного виклику з попередньо заданими аргументами.
  *
  * @param {Function} fn
  * @param {...*} args
@@ -116,7 +116,7 @@ export const useTableDrag = (selectorOrElement, onReorder = null, time = 1000) =
 export const callback = (fn, ...args) => (...extra) => fn(...args, ...extra);
 
 /**
- * Universal function for JSON
+ * Універсальна функція для JSON
  * @param value
  * @returns {*|string}
  */

@@ -7,7 +7,7 @@ import {GUID, select} from "aprog";
  */
 export const SelectConstructor = {
   /**
-   * create HTMLElement
+   * Створити HTMLElement
    */
   constructor() {
     const instance = Object.create(this);
@@ -16,7 +16,7 @@ export const SelectConstructor = {
   },
 
   /**
-   * set HTMLElement
+   * Встановити HTMLElement
    */
   element({
     id = undefined,
@@ -40,7 +40,7 @@ export const SelectConstructor = {
   },
 
   /**
-   * get target [HTMLElement]
+   * Отримати цільовий елемент [HTMLElement]
    */
   get target() {
     return this?.is;

@@ -7,7 +7,7 @@ import {GUID, input} from "aprog";
  */
 export const InputConstructor = {
   /**
-   * create HTMLElement
+   * Створити HTMLElement
    */
   constructor() {
     const instance = Object.create(this);
@@ -16,7 +16,7 @@ export const InputConstructor = {
   },
 
   /**
-   * set HTMLElement
+   * Встановити HTMLElement
    */
   element({
     id = undefined,
@@ -68,7 +68,7 @@ export const InputConstructor = {
   },
 
   /**
-   * get target [HTMLElement]
+   * Отримати цільовий елемент [HTMLElement]
    */
   get target() {
     return this?.is;

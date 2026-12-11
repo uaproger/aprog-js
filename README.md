@@ -1,249 +1,176 @@
-# aprog
+# aprog-js
 
- Допоміжна бібліотека js
+`aprog-js` — браузерна JavaScript-бібліотека для інтерфейсів без React. Пакет у npm називається `aprog`. Він надає DOM-фабрики, SPA-роутер, JSON-клієнт, лоадер, переклади й обгортки для стану та даних.
 
-*require for dev*
+- [Встановлення](#встановлення)
+- [Перший компонент](#перший-компонент)
+- [Маршрутизація](#маршрутизація)
+- [JSON-запити й лоадер](#json-запити-й-лоадер)
+- [Переклади](#переклади)
+- [Constructs і CLI](#constructs-і-cli)
+- [Обмеження та перевірки](#обмеження-та-перевірки)
+- [Довідник API](docs/reference.md)
 
-### NPM resource
+## Встановлення
 
-```shell
-https://www.npmjs.com/package/aprog
+Підключайте пакет у браузерній точці входу, наприклад у застосунку з Vite. Браузерний код потребує DOM. Node потрібен для встановлення, тестів і CLI. Кореневий імпорт пакета ініціалізує розширення прототипів DOM, тому для SSR імпортуйте його лише на клієнті, після появи DOM.
+
+```sh
+npm install aprog --ignore-scripts
 ```
 
-### Installation
+Ця команда вимикає lifecycle-скрипти під час поточного встановлення. Звичайний `npm install aprog` запускає `postinstall` пакета й може створити `resources/js/components/constructs`. Якщо потрібні лише імпорти з npm, копіювати файли немає потреби.
 
-```shell
-npm install aprog --save-dev
+## Перший компонент
+
+У шаблоні сторінки підготуйте контейнер і підключіть точку входу через збирач. Наприклад, для Vite:
+
+```html
+<main id="app"></main>
+<script type="module" src="/src/main.js"></script>
 ```
 
-or 
+```js
+import {button, div, h1, span} from "aprog";
 
-```shell
-npm i aprog -D 
+const status = span({text: "Очікую на дію"});
+
+document.querySelector("#app").replaceChildren(
+    div({
+        className: "panel",
+        children: [
+            h1({text: "Мій проєкт"}),
+            status,
+            button({
+                type: "button",
+                text: "Підтвердити",
+                onClick: () => {
+                    status.textContent = "Готово";
+                },
+            }),
+        ],
+    }),
+);
 ```
 
-Завантаження `Constructs`
-```shell
-node node_modules/aprog/publish.js
+Фабрики на кшталт `div`, `button`, `form` і `table` повертають реальні DOM-вузли. Для тексту, отриманого від користувача чи API, передавайте `text` або `textContent`. У `children` передавайте DOM-вузли. Рядки у `value`, `children`, `html` та `innerHTML` можуть сприйматися як розмітка. Використовуйте їх для HTML лише з довіреного джерела. Для HTML-параметрів `input`, `textarea`, `select` і `option` поле `value` задає значення елемента.
+
+## Маршрутизація
+
+`router({routes, main, message, props})` підключається до наявного DOM-контейнера. Маршрут задає `path` і `component`. Компонент повертає один DOM-вузол або проміс із ним. Параметри на кшталт `{id}` передаються компоненту як властивості. При невідомому шляху роутер показує вбудовану сторінку 404.
+
+```js
+import {button, div, navi, router} from "aprog";
+
+await router({
+    main: document.querySelector("#app"),
+    message: "Сторінку не знайдено",
+    routes: [
+        {
+            path: "/",
+            component: () => button({
+                type: "button",
+                text: "Відкрити замовлення №42",
+                onClick: () => navi("/orders/42"),
+            }),
+        },
+        {
+            path: "/orders/{id}",
+            component: ({id}) => div({text: `Замовлення №${id}`}),
+        },
+    ],
+});
 ```
 
-Завантаження `Constructs` з перезаписом
-```shell
-node node_modules/aprog/publish.js --force
+- `navigateTo(path, props)` оновлює історію браузера й URL.
+- `await navi(path, props)` також очікує рендер поточного маршруту.
+- Обидва методи прокручують сторінку й контейнер маршруту вгору, коли змінюються шлях або параметри запиту. Повторний перехід на ту саму адресу чи зміна лише `#hash` зберігає позицію.
+- На сервері налаштуйте SPA fallback для прямих переходів на frontend-маршрути. Маршрути API й файли обробляйте окремо.
+
+## JSON-запити й лоадер
+
+`connect({url, method, body, headers, errorText, result, loading})` очікує HTTP-успіх і JSON із істинним полем `success`. За успіху повертає весь JSON, або передане значення `result`, якщо воно не `null` і не `undefined`. За помилки запиту або відповіді показує сповіщення й повертає `false`.
+
+Якщо сервер повертає `{"success":true,"result":{"id":42}}`, отримати ID можна так:
+
+```js
+import {connect} from "aprog";
+
+const response = await connect({
+    url: "/api/orders/42",
+    headers: {"Accept-Language": "uk"},
+    loading: false,
+});
+
+if (response !== false) {
+    document.querySelector("#app").textContent = `Замовлення №${response.result.id}`;
+}
 ```
 
-### Лоадер і запити до API
+Для GET-запитів передавайте параметри в URL, а JSON-тіло використовуйте з відповідним HTTP-методом. Для запиту до того самого origin `connect()` підставляє CSRF-токен із `<meta name="csrf-token">`, коли тег присутній. Власні заголовки передаються як об’єкт, `Headers` або масив пар і замінюють стандартні значення для цього запиту.
 
-`connect` автоматично показує повноекранний лоадер із п’ятьма анімованими смужками.
-Паралельні запити ділять один індикатор до завершення останнього.
-Для фонового запиту передай `loading: false`.
+За замовчуванням паралельні запити використовують один оверлей, доки не завершиться останній. Для локального індикатора передайте селектор чи DOM-вузол і викличте повернену функцію після завершення роботи:
 
 ```js
 import {connect, loader} from "aprog";
 
-const product = await connect({url: "/api/v1/products/2694"});
-const hide = loader.add({target: "#catalog", color: "#08676b"});
+const finish = loader.add({target: "#app"});
 try {
-    await connect({url: "/api/v1/categories", loading: false});
+    await connect({url: "/api/orders/42", loading: false});
 } finally {
-    hide();
+    finish();
 }
 ```
 
-`loader.add()` показує оверлей на всю сторінку. Для локального індикатора
-`target` приймає CSS-селектор або DOM-елемент. За замовчуванням вміст зберігається.
-Опція `replaceContent: true` очищає локальний контейнер під час створення індикатора.
-Функція, яку повертає `add()`, завершує конкретний виклик. Для простого парного
-виклику також є `loader.remove()`, який завершує найстаріший активний виклик.
-Колір за замовчуванням можна задати через CSS-властивість `--aprog-loader-color`.
-При ввімкненому зменшенні руху смужки статичні.
+`replaceContent: true` очищає вміст локального контейнера перед створенням індикатора. `loader.remove()` завершує найстаріший активний виклик. Для кожної операції зручніше використовувати її власну функцію завершення. Для підміни глобального лоадера передайте в `initAprog({loader})` об’єкт з методами `add()` і `remove()`.
 
-`connect({url, method, body, headers, errorText, result, loading})` надсилає JSON і очікує
-JSON-відповідь із полем `success`. При успіху повертає `result ?? data`, при помилці
-показує toast і повертає `false`. Власний лоадер із методами `add()` та `remove()`
-можна підключити через `initAprog({loader: myLoader})`.
+## Переклади
 
-Параметр `headers` приймає об’єкт, екземпляр `Headers` або масив пар
-`[назва, значення]`. Передані заголовки діють лише для цього запиту й мають
-пріоритет над стандартними незалежно від регістру назви. Тіло запиту серіалізується в JSON.
+`initAprog({langLoader})` приймає функцію, яка повертає об’єкт перекладів або модуль із `default`. `loadTranslations()` завантажує вибрану локаль. `translate()` підставляє параметри на кшталт `:name` і використовує запасне значення або ключ, якщо переклад відсутній.
 
 ```js
-await connect({
-    url: "/api/v1/orders",
-    headers: {
-        Authorization: `Bearer ${token}`,
-        "Accept-Language": "uk"
-    }
-});
+import {initAprog, loadTranslations, translate} from "aprog";
+
+const dictionaries = {
+    uk: {greeting: "Вітаю, :name!"},
+    en: {greeting: "Hello, :name!"},
+};
+
+initAprog({langLoader: async (locale) => dictionaries[locale] ?? dictionaries.uk});
+await loadTranslations("uk");
+
+document.querySelector("#app").textContent = translate("greeting", {name: "Олено"});
 ```
 
-### Форматування артикулів і місяців
+## Constructs і CLI
 
-```js
-import {zerosArticle, getMonthName} from "aprog";
+`ButtonConstructor`, `InputConstructor` та `SelectConstructor` можна імпортувати з `aprog`. Копіюйте шаблони, якщо потрібні власні версії в репозиторії застосунку:
 
-zerosArticle(2694);      // "02694"
-getMonthName("03");      // "березень"
-getMonthName(3, "en");   // "March"
+```sh
+node node_modules/aprog/publish.js
 ```
 
-### Basic Usage
+Команда копіює три JavaScript-файли в `resources/js/components/constructs` відносно поточного каталогу й пропускає наявні файли. Опція `--force` замінює наявні копії. Перед її використанням перегляньте локальні зміни.
 
-Підключення router:
+Команда `npx --no-install aprog` викликає CLI встановленого пакета. CLI звертається до npm registry для перевірки новішої версії. Для ручного копіювання Constructs використовуйте `publish.js`.
 
-```shell
-import Categories from "./pages/Categories";
-import Access from "./pages/Access";
-import Unauthorized from "./pages/Unauthorized";
+## Обмеження та перевірки
 
-const routes = [
-  {
-    path: "/",
-    component: NamePage,
-  },
-  {
-    path: "/access/denied",
-    component: Access,
-  },
-  {
-    path: "/unauthorized",
-    component: Unauthorized,
-  }
-];
+- **Ввід і HTML.** Для довільного тексту використовуйте текстові властивості DOM. `mathInput()` обчислює текст як JavaScript, тому його не слід підключати до полів із недовіреним вводом.
+- **Браузерне зберігання.** Використовуйте `storage`, `session` й IndexedDB для даних браузера, до яких може мати доступ код того самого origin. Токени й інші секрети зберігайте на сервері або через механізми сесії вашого застосунку.
+- **Gemini.** Клієнтський `gemini()` читає `VITE_GEMINI_KEY`. Значення, вбудоване в клієнтську збірку, доступне її користувачам. Для приватного ключа викликайте інтеграцію через серверний endpoint.
+- **Середовище.** Перевірки запускалися на Node 22. `package.json` не задає мінімальну версію Node. Браузерний експорт потребує DOM і при прямому імпорті в Node падає через відсутній `HTMLElement`.
 
-document.addEventListener("DOMContentLoaded", async function() {
-  // router
-  const main = document.getElementById('main');
-  await router({ routes, main, "Page Not Found" });
-});
+У checkout бібліотеки:
 
+```sh
+npm ci --ignore-scripts
+npm test
+npm pack --ignore-scripts --dry-run
 ```
 
-Приклад використання методів формування HTML елементів:
+Для змін інтерфейсів перевіряйте браузерний сценарій у невеликому застосунку з Vite. Для `connect()` використовуйте підставний JSON endpoint, а для перевірки копіювання Constructs — тимчасовий каталог. Публічні експорти, типові аргументи та відомі обмеження описано в [довіднику API](docs/reference.md).
 
-```shell
+## Ліцензія
 
-const elDiv = div({
-  id: "id-елементу",
-  class: "class-елементу",
-  style: {
-    width: "30px",
-    height: "40px"
-  },
-  onClick: () => {
-    console.log("Приклад роботи onClick");
-  },
-  value: "Приклад блоку div"
-});
-
-document.body.appendChild(elDiv);
-
-```
-
-Створення Pages:
-
-```shell
-
-const NamePage = () => {
-  return div({
-    class: "w-full h-screen flex flex-col items-center justify-center text-3xl",
-      value: [
-        div({
-          class: "text-red font-bold text-5xl",
-          value: "Блок №1"
-        }),
-        div({value: "Блок №2"})
-      ]
-  });
-}
-
-export default NamePage;
-
-```
-
-Приклад використання gemini:
-
-у файл __.env__ потрібно додати api-ключ __VITE_GEMINI_KEY=you_api_gemini_key__
-```shell
-
-const message = await gemini("Розкажи жарт про програміста!");
-console.log(message);
-
-```
-
-Робота з __mathInput__: в input вводимо 2+2=
-
-```shell
-
-onInput: (event) => {
-  const res = mathInput(event.target);
-  console.log(res);
-}
-
-```
-Результат: 4 *(повертається з функції та встановлює значення у input)*
-```shell
-<input value="4">
-```
-
-########## ########## ########## ########## ##########
-
-Загальний список методів:
-
-- *redirect(url, { newTab: bool, replace: bool }), reload(delaySeconds), validateEmail(email), validatePassword(password)*
-- *encrypt(str), decrypt(encryptedStr)*
-
-- *div, span, button, a, img, meta, label, input, select, option, options, form, hr, textarea, table, caption, thead, tbody, tr, th, td, pre, attachCustomTitle* 
-- *_get, _getAll, GUID, apState, date, pause, apFetch, chars, elementToObject, copyText, scrollToTop, scrollToBottom, firstKey, checkArrays, ucfirst, deepEqual, nodeListToObject*
-- *isEmpty, isNull, isFloat, isNumeric, isObject, isArray, isNumber, isString, isPromise, isNull, isFloat, isNumeric, isObject*
-
-- *router({ routes, main })*
-
-- `navigateTo(path, props)` оновлює історію без рендеру. `navi(path, props)` також очікує рендер сторінки. При зміні шляху або параметрів запиту обидві функції прокручують сторінку вгору. Прокрутка охоплює вікно, контейнер `main`, переданий у `router()`, і його прокручені батьківські елементи. Для `navi` прокрутка відбувається після рендеру. Повторний перехід на ту саму адресу або зміна лише `#hash` зберігає позицію.
-- *navi("/path", {data: "Можливість передачі даних між сторінками"})*
-
-- *gemini(message)*
-
-- *mathInput(event.target)*
-
-- *cookie, storage*
-
-- *saveItem("id", data), loadItem("id")*
-
-- *uniquePage({key: "default", callbackTrue: () => {"empty"}, callbackFalse: () => {"empty"}, timer: "default")*
-
-- *const wrap = (value) => new SmartWrapper(value);*
-- *wrap(data).get("key").val*
-
-### Info
-
-- Додано безплатний чат із `Gemini`
-- Додано методи збереження зашифрованих даних `saveItem` та `loadItem`
-- Додвано `Wrapper` та `Toast`
-- З часом будуть додаватися можливості створення додаткових інструментів
-
-
-### License
-MIT License
-
-Copyright (c) 2025 AlexProger
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-*&copy; AlexProger 2025*
+[MIT](LICENSE).

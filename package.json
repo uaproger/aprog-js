@@ -37,6 +37,7 @@
     "index.js",
     "bin/",
     "src/",
+    "docs/",
     "publish.js"
   ],
   "devDependencies": {
