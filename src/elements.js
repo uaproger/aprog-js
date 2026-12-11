@@ -37,31 +37,31 @@ const setAttributes = (element, attributes = {}) => {
             return;
         }
 
-        // content
+        // Вміст
         if (name === "value" && !["INPUT", "TEXTAREA", "SELECT", "OPTION"].includes(element.tagName)) {
             appendValue(element, value);
             return;
         }
 
-        // children
+        // Дочірні елементи
         if (name === "children") {
             appendValue(element, value);
             return;
         }
 
-        // text
+        // Текст
         if (name === "text" || name === "textContent") {
             element.textContent = String(value);
             return;
         }
 
-        // html
+        // HTML
         if (name === "html" || name === "innerHTML") {
             element.innerHTML = String(value);
             return;
         }
 
-        // class
+        // Клас
         if (name === "class" || name === "className") {
             if (Array.isArray(value)) {
                 element.className = value.filter(Boolean).join(" ");
@@ -72,38 +72,38 @@ const setAttributes = (element, attributes = {}) => {
             return;
         }
 
-        // style
+        // Стилі
         if (name === "style") {
             setStyle(element, value);
             return;
         }
 
-        // dataset
+        // Атрибути даних
         if (name === "dataset") {
             setDataset(element, value);
             return;
         }
 
-        // events
+        // Події
         if (name.startsWith("on") && typeof value === "function") {
             element.addEventListener(name.slice(2).toLowerCase(), value);
 
             return;
         }
 
-        // focus
+        // Фокус
         if (name === "focus" && value) {
             queueMicrotask(() => element.focus());
             return;
         }
 
-        // DOM properties
+        // Властивості DOM
         if (name in element) {
             try {
                 element[name] = value;
                 return;
             } catch (_) {
-                // fallback → setAttribute
+                // Запасний варіант → setAttribute
             }
         }
 
@@ -127,13 +127,13 @@ const setAttributes = (element, attributes = {}) => {
             return;
         }
 
-        // boolean attribute
+        // Булевий атрибут
         if (value === true) {
             element.setAttribute(name, "");
             return;
         }
 
-        // everything else
+        // Усе інше
         element.setAttribute(name, String(value));
     });
 

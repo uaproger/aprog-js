@@ -55,7 +55,7 @@ export const chars = (word) => {
   return word.split('').map(char => cyrillicToLatin[char] || char).join('');
 };
 
-// Validates
+// Перевірки
 export const isArray = (value) => {
   return Object.prototype.toString.call(value) === '[object Array]';
 };
@@ -210,7 +210,7 @@ export const copyText = async (target, lang = false) => {
   }
 };
 
-// HTML Elements
+// HTML-елементи
 export const options = (object, selected = null, disabled = null) => {
   if (isObject(object)) {
     return Object.entries(object).map(([key, value]) => {
