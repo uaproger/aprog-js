@@ -35,10 +35,4 @@ export {default as Toast} from './src/classes/Toast.js';
 export {ButtonConstructor} from './src/constructs/ButtonConstructor.js';
 export {InputConstructor} from './src/constructs/InputConstructor.js';
 export {SelectConstructor} from './src/constructs/SelectConstructor.js';
-export {
-    div, span, a, button, img, input, select, option,
-    label, ul, li, hr, section, header, footer, textarea,
-    form, table, thead, tbody, tr, th, td, caption,
-    head, meta, body, pre, h1, h2, h3, h4, h5,
-    style, script, element
-} from "./src/elements.js";
+export * from "./src/elements.js";
