@@ -89,11 +89,13 @@ export function replaceChildrenHTMLElementPrototype() {
   }
 }
 
-pushHTMLElementPrototype();
-pushAfterHTMLElementPrototype();
-pushBeforeHTMLElementPrototype();
-dataHTMLElementPrototype();
-toKebabCaseStringPrototype();
-toSnakeCaseStringPrototype();
-repeatHTMLElementPrototype();
-replaceChildrenHTMLElementPrototype();
+if (typeof HTMLElement !== "undefined") {
+  pushHTMLElementPrototype();
+  pushAfterHTMLElementPrototype();
+  pushBeforeHTMLElementPrototype();
+  dataHTMLElementPrototype();
+  toKebabCaseStringPrototype();
+  toSnakeCaseStringPrototype();
+  repeatHTMLElementPrototype();
+  replaceChildrenHTMLElementPrototype();
+}

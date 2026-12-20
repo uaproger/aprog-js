@@ -36,3 +36,5 @@ export {ButtonConstructor} from './src/constructs/ButtonConstructor.js';
 export {InputConstructor} from './src/constructs/InputConstructor.js';
 export {SelectConstructor} from './src/constructs/SelectConstructor.js';
 export * from "./src/elements.js";
+
+export {prg, prgFromJson, prgToJson} from "./src/prg.js";
