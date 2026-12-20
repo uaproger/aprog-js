@@ -233,8 +233,11 @@ async function readPrgFile(source) {
 }
 
 async function savePrgFile(text, filename) {
-  if (typeof filename !== "string" || filename.length === 0) {
+  if (typeof filename !== "string" || filename.length === 0 || filename.endsWith("/") || filename.endsWith("\\")) {
     throw new TypeError("Очікувалося ім’я файла PRG");
+  }
+  if (!filename.toLowerCase().endsWith(".prg")) {
+    filename += ".prg";
   }
   if (typeof document !== "undefined") {
     downloadFile(text, filename);

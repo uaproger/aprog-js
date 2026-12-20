@@ -182,10 +182,10 @@ import { prg } from 'aprog';
 
 const encoded = prg.enc('{"число":12345678901234567890}');
 const json = prg.dec(encoded);
-const prgText = await prg.enc(json).file('path/project.prg');
+const prgText = await prg.enc(json).file('path/project');
 const jsonFromFile = await prg.file('path/project.prg').dec();
 ```
 
-`enc()` повертає результат, який можна передати в `prg.dec()` або перетворити на текст через `String(encoded)`. Метод `.file(name)` повертає `Promise<string>` із записаним текстом. У Node.js він створює або замінює файл у наявному каталозі. У браузері він запускає завантаження з указаним іменем. Некоректні дані спричиняють `SyntaxError`.
+`enc()` повертає результат, який можна передати в `prg.dec()` або перетворити на текст через `String(encoded)`. Метод `.file(name)` додає суфікс `.prg`, якщо його бракує, і повертає `Promise<string>` із записаним текстом. Наявне розширення зберігається також у верхньому регістрі. У Node.js метод записує файл у наявному каталозі, а в браузері запускає завантаження. Некоректні дані спричиняють `SyntaxError`.
 
 У Node.js `prg.file(path).dec()` читає локальний файл. У браузері передайте відносний URL або файл, вибраний користувачем, наприклад `await prg.file(input.files[0]).dec()`.

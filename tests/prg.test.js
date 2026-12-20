@@ -22,14 +22,19 @@ test('PRG1 відхиляє невідомі коди та некоректни�
 test('prg.enc().file() записує PRG1 у файл і прибирає тимчасові файли', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'aprog-prg-test-'));
   const filename = join(directory, 'document.prg');
+  const uppercase = join(directory, 'uppercase.PRG');
   const json = '{"проєкт":"Київ"}';
   try {
-    assert.equal(await prg.enc(json).file(filename), String(prg.enc(json)));
+    const encoded = prg.enc(json);
+    assert.equal(await encoded.file(join(directory, 'document')), String(encoded));
     assert.equal(prg.dec(await readFile(filename, 'utf8')), json);
+    assert.equal(await encoded.file(filename), String(encoded));
+    assert.equal(await encoded.file(uppercase), String(encoded));
+    assert.equal(prg.dec(await readFile(uppercase, 'utf8')), json);
     assert.equal(await prg.file(filename).dec(), json);
     await assert.rejects(prg.file(join(directory, 'missing.prg')).dec(), { code: 'ENOENT' });
-    await assert.rejects(prg.enc(json).file(directory));
-    assert.deepEqual(await readdir(directory), ['document.prg']);
+    await assert.rejects(encoded.file(join(directory, 'missing', 'document')));
+    assert.deepEqual((await readdir(directory)).sort(), ['document.prg', 'uppercase.PRG']);
     await writeFile(filename, Buffer.from([0xff]));
     await assert.rejects(prg.file(filename).dec(), TypeError);
   } finally {
@@ -71,7 +76,7 @@ test('prg.enc().file() передає браузеру ім’я та вміст
   context.mock.method(console, 'log', () => {});
   globalThis.document = document;
   try {
-    const encoded = await prg.enc('{"місто":"Київ"}').file('місто.prg');
+    const encoded = await prg.enc('{"місто":"Київ"}').file('місто');
     assert.equal(downloaded, 'місто.prg');
     assert.equal(await blob.text(), encoded);
     assert.equal(createUrl.mock.callCount(), 1);
