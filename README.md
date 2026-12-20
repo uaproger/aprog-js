@@ -175,7 +175,7 @@ npm pack --ignore-scripts --dry-run
 
 [MIT](LICENSE).
 
-### Формат PRG1
+### Формати PRG1 та PRG2
 
 ```js
 import { prg } from 'aprog';
@@ -189,3 +189,5 @@ const jsonFromFile = await prg.file('path/project.prg').dec();
 `enc()` повертає результат, який можна передати в `prg.dec()` або перетворити на текст через `String(encoded)`. Метод `.file(name)` додає суфікс `.prg`, якщо його бракує, і повертає `Promise<string>` із записаним текстом. Наявне розширення зберігається також у верхньому регістрі. У Node.js метод записує файл у наявному каталозі, а в браузері запускає завантаження. Некоректні дані спричиняють `SyntaxError`.
 
 У Node.js `prg.file(path).dec()` читає локальний файл. У браузері передайте відносний URL або файл, вибраний користувачем, наприклад `await prg.file(input.files[0]).dec()`.
+
+Для PRG2 передайте номер версії: `prgFromJson(json, 2)` або `prg.enc(json, 2)`. Декодування `prgToJson()` і `prg.dec()` автоматично визначає PRG1 або PRG2; за замовчуванням кодування створює PRG1.

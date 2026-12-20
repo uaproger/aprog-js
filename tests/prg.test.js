@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { File } from 'node:buffer';
 import { strict as assert } from 'node:assert';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -31,6 +32,8 @@ test('prg.enc().file() записує PRG1 у файл і прибирає ти�
     assert.equal(await encoded.file(filename), String(encoded));
     assert.equal(await encoded.file(uppercase), String(encoded));
     assert.equal(prg.dec(await readFile(uppercase, 'utf8')), json);
+    await prg.enc(json, 2).file(filename);
+    assert.equal(await prg.file(filename).dec(), json);
     assert.equal(await prg.file(filename).dec(), json);
     await assert.rejects(prg.file(join(directory, 'missing.prg')).dec(), { code: 'ENOENT' });
     await assert.rejects(encoded.file(join(directory, 'missing', 'document')));
@@ -84,4 +87,38 @@ test('prg.enc().file() передає браузеру ім’я та вміст
   } finally {
     delete globalThis.document;
   }
+});
+
+test('PRG2 зберігає точність, словник і табличні дані', () => {
+  const rows = JSON.stringify(Array.from({ length: 4 }, () => ({
+    product_name: 'Настільна лампа',
+    unit_price: 470,
+  })));
+  assert.equal(
+    prgFromJson(rows, 2),
+    'PRG2\n#1=["product_name","unit_price"]\n@1="Настільна лампа"\n\n#1{[@1,@1,@1,@1],[470,470,470,470]}',
+  );
+  const json = JSON.stringify(Array.from({length: 8}, (_, i) => ({ longFieldName: 'спільний текст', anotherLongField: i }))).replace(':0}', ':123456789012345678901234567890}');
+  const encoded = prgFromJson(json, 2);
+  assert.match(encoded, /^PRG2\n/);
+  assert.match(encoded, /#1=/);
+  assert.equal(prgToJson(encoded), json);
+  assert.equal(prg.dec(prg.enc(json, 2)), json);
+  assert.equal(prgToJson(encoded.replaceAll('\n', '\r\n')), json);
+});
+
+test('PRG2 відхиляє некоректні посилання і таблиці', () => {
+  for (const input of ['PRG2\n\n@1', 'PRG2\n#1=["a","a"]\n\n[]', 'PRG2\n#1=["a","b"]\n\n#1{[1],[2,3]}', 'PRG2\n@1="a"\n@1="b"\n\nnull', 'PRG2\n\n{"a":1,"a":2}']) assert.throws(() => prgToJson(input), SyntaxError);
+});
+
+test('PRG2 читає розділювачі Unicode у словнику та перевіряє заголовок', () => {
+  for (const separator of ['\u2028', '\u2029']) {
+    const json = JSON.stringify(Array(5).fill(`довгий${separator}рядок`));
+    const encoded = prgFromJson(json, 2);
+    assert.match(encoded, /@1=/);
+    assert.equal(prgToJson(encoded), json);
+  }
+  assert.throws(() => prgToJson('PRG2\n@1="текст\rзначення"\n\n@1'), SyntaxError);
+  assert.throws(() => prgToJson('PRG2\n@1= "текст"\n\n@1'), SyntaxError);
+  assert.equal(prgToJson('PRG2\n#1= [ "a" ] \n\n#1{[1]}'), '[{"a":1}]');
 });

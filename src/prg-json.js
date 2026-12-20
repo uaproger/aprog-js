@@ -9,9 +9,9 @@ export class NumberLiteral {
   }
 }
 
-export function parseJson(text) {
+export function parseJson(text, { aliases = new Map(), shapes = new Map(), extended = false } = {}) {
   const tokenPattern = new RegExp(
-    `[ \\t\\r\\n]*(${JSON_STRING.source}|${NUMBER_PATTERN.source}|true|false|null|[{}\\[\\]:,])`,
+    `[ \\t\\r\\n]*(${JSON_STRING.source}|${NUMBER_PATTERN.source}|true|false|null|${extended ? "[@#][1-9][0-9]*|" : ""}[{}\\[\\]:,])`,
     "y",
   );
   let offset = 0;
@@ -32,6 +32,31 @@ export function parseJson(text) {
   function readValue(token, depth) {
     if (depth > MAX_DEPTH) fail(`ліміт вкладеності — ${MAX_DEPTH}`);
     if (token.startsWith('"')) return JSON.parse(token);
+    if (extended && token.startsWith("@")) {
+      if (!aliases.has(token.slice(1))) fail("невідомий код рядка");
+      return aliases.get(token.slice(1));
+    }
+    if (extended && token.startsWith("#")) {
+      const keys = shapes.get(token.slice(1));
+      if (!keys || next() !== "{") fail("невідома форма таблиці");
+      const columns = [];
+      for (let i = 0; i < keys.length; i++) {
+        if (i && next() !== ",") fail("очікувалася кома");
+        if (next() !== "[") fail("очікувався стовпець");
+        let item = next();
+        const column = [];
+        if (item !== "]") while (true) {
+          column.push(readValue(item, depth + 2));
+          const separator = next();
+          if (separator === "]") break;
+          if (separator !== ",") fail("очікувалася кома");
+          item = next();
+        }
+        columns.push(column);
+      }
+      if (next() !== "}" || !columns[0].length || columns.some(column => column.length !== columns[0].length) || depth + 1 > MAX_DEPTH) fail("некоректна таблиця");
+      return columns[0].map((_, i) => new Map(keys.map((key, j) => [key, columns[j][i]])));
+    }
     if (NUMBER.test(token)) return new NumberLiteral(token);
 
     switch (token) {
@@ -43,8 +68,9 @@ export function parseJson(text) {
         let key = next();
         if (key === "}") return object;
         while (true) {
-          if (!key.startsWith('"')) fail("очікувався ключ об’єкта");
-          key = JSON.parse(key);
+          if (key.startsWith('"')) key = JSON.parse(key);
+          else if (extended && key.startsWith("@") && aliases.has(key.slice(1))) key = aliases.get(key.slice(1));
+          else fail("очікувався ключ об’єкта");
           if (object.has(key)) fail(`повторний ключ ${JSON.stringify(key)}`);
           if (next() !== ":") fail("очікувалася двокрапка");
           object.set(key, readValue(next(), depth + 1));

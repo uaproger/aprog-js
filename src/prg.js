@@ -1,3 +1,4 @@
+import { encodePrg2, decodePrg2 } from "./prg2.js";
 const utf8Length = text => new TextEncoder().encode(text).length;
 import { JSON_STRING, MAX_DEPTH, NUMBER, NumberLiteral, parseJson, writeJson } from "./prg-json.js";
 import { downloadFile } from "./storage.js";
@@ -202,11 +203,14 @@ function parsePrg(text) {
   return root;
 }
 
-export function prgFromJson(text) {
+export function prgFromJson(text, version = 1) {
+  if (version === 2) return encodePrg2(text);
+  if (version !== 1) throw new RangeError("Невідома версія PRG");
   return writePrg(parseJson(text));
 }
 
 export function prgToJson(text) {
+  if (/^PRG2(?:\r?\n|$)/.test(text)) return decodePrg2(text);
   return writeJson(parsePrg(text));
 }
 
@@ -276,8 +280,8 @@ class EncodedPrg {
 }
 
 export const prg = {
-  enc(text) {
-    return new EncodedPrg(prgFromJson(text));
+  enc(text, version = 1) {
+    return new EncodedPrg(prgFromJson(text, version));
   },
   dec(input) {
     return prgToJson(input instanceof EncodedPrg ? input.toString() : input);
